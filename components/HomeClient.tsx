@@ -326,12 +326,6 @@ export default function LandingPage() {
                 <a href={primaryHref} {...pAttr} className="pl-btn pl-btn-wa pl-btn-lg"><WhatsApp /> {primaryCta}</a>
                 <a href={secondary.href} className="pl-btn pl-btn-glass pl-btn-lg">{secondary.label}</a>
               </div>
-              <p className="pl-micro">No forms. One tap opens a chat with us.</p>
-              {!schools && (
-                <p className="pl-priceline">
-                  Plans from <b>$325</b> / 3 months <span aria-hidden>·</span> <b>$1,140</b> / year <span className="pl-save">Save $160</span>
-                </p>
-              )}
               <ul className="pl-trust">
                 {(schools
                   ? ['30–45 min sessions', 'Teacher dashboard', 'Free classroom pilot']
@@ -655,25 +649,30 @@ export default function LandingPage() {
             title="Simple plans, everything included"
             sub="Choose how long you'd like to start. Tapping a plan opens WhatsApp with your choice ready to send."
           >
-            <div className="pl-offer">
+            <div className="pl-pks">
               {PLANS.map((p) => (
-                <div key={p.key} className={`pl-card pl-plan pl-offercard ${p.best ? 'hi' : ''}`}>
-                  {p.best && <span className="pl-flag">Best value · save $160</span>}
-                  <h3>{p.name}</h3>
-                  <p className="pl-price"><b>${p.price}</b> <span>USD {p.per}</span></p>
-                  <small>{p.note}</small>
-                  <a href={waLink(p.msg)} {...pAttr} className={`pl-btn pl-btn-block ${p.best ? 'pl-btn-wa' : 'pl-btn-dark'}`}>
+                <div key={p.key} className={`pl-pk ${p.best ? 'best' : ''}`}>
+                  {p.best && <span className="pl-pk-ribbon">Best value</span>}
+                  <Image src={`/icons/${p.best ? 'game-trophy' : 'game-rocket'}.png`} alt="" width={96} height={96} className="pl-pk-ico" />
+                  <h3 className="pl-pk-name">{p.name}</h3>
+                  <p className="pl-pk-price"><span className="cur">$</span><span className="num">{p.price}</span></p>
+                  <p className="pl-pk-per">USD {p.per}</p>
+                  <div className="pl-pk-note">
+                    <span className="m">{p.note}</span>
+                    {p.best && <span className="s">Save $160</span>}
+                  </div>
+                  <a href={waLink(p.msg)} {...pAttr} className={`pl-btn ${p.best ? 'pl-btn-wa' : 'pl-btn-dark'}`}>
                     <WhatsApp /> {p.cta}
                   </a>
                 </div>
               ))}
             </div>
 
-            <div className="pl-included">
-              <h3>Included in both plans</h3>
-              <ul>
-                {INCLUDED.map((f) => <li key={f}><Check />{f}</li>)}
-              </ul>
+            <div className="pl-incl">
+              <p>Included in both plans</p>
+              <div className="chips">
+                {INCLUDED.map((f) => <span key={f} className="chip"><Check />{f}</span>)}
+              </div>
             </div>
 
             <p className="pl-foot" style={{ maxWidth: 600, marginInline: 'auto' }}>
