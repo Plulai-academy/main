@@ -94,6 +94,7 @@ const testimonials = [
 
 const faqs: { q: string; a: string; for: 'family' | 'schools' | 'common' }[] = [
   { q: 'Can my child use Plulai on their own at home?', a: 'Yes. Besides the weekly 1h30 live online session, your child can open the platform whenever they are free to play missions and practice on their own.', for: 'family' },
+  { q: 'How much does it cost?', a: 'There are two options: $325 for 3 months, or $1,140 for a full year (about $95 a month, which saves $160 compared with four 3-month payments). Both include everything.', for: 'family' },
   { q: 'Is there a plan for more than one child?', a: 'Yes. The Family plan covers up to 3 children on one subscription, with separate progress for each child and one shared parent dashboard.', for: 'family' },
   { q: 'What devices or browsers do we need?', a: 'Plulai runs in any modern browser (Chrome, Safari, or Edge) on Chromebooks, laptops, or tablets. Nothing to install.', for: 'common' },
   { q: 'How is student data handled?', a: "We collect only what's needed to run missions and track progress. Data is never sold or used for advertising.", for: 'common' },
@@ -144,7 +145,22 @@ const Arrow = () => (
 )
 
 
-const WHATSAPP_URL = `https://wa.me/97455548407?text=${encodeURIComponent("Hi Plulai, I'd like to start the family plan ($20/month).")}`
+const WA_NUMBER = '97455548407'
+const waLink = (msg: string) => `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(msg)}`
+
+// The offer: $325 per 3 months, or $1,140 per year (4 x $325 = $1,300, so the year saves $160).
+const PLANS = [
+  { key: 'quarter', name: '3 months', price: '325', per: '/ 3 months', note: 'About $108 per month', msg: "Hi Plulai, I'd like the 3-month plan ($325).", cta: 'Choose 3 months', best: false },
+  { key: 'year', name: 'Full year', price: '1,140', per: '/ year', note: 'Just $95 per month', msg: "Hi Plulai, I'd like the full-year plan ($1,140).", cta: 'Choose the full year', best: true },
+]
+const INCLUDED = [
+  'A live online session every week (1h30)',
+  'Open platform access to play and practice anytime',
+  'The full path: Spark, Build, Think & Launch',
+  'Unlimited AI tutor',
+  'Weekly parent summary',
+  'Arabic, French & English',
+]
 
 const WhatsApp = () => (
   <svg width={18} height={18} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
@@ -184,13 +200,29 @@ export default function LandingPage() {
   const [openFaq, setOpenFaq] = useState<number | null>(0)
   const [stage, setStage] = useState(0)
   const [audience, setAudience] = useState<'family' | 'schools'>('family')
+  const [stickyOn, setStickyOn] = useState(false)
+
+  // Floating action bar: appears after the hero, hides near the final call to action.
+  useEffect(() => {
+    let nearEnd = false
+    const update = () => setStickyOn(window.scrollY > 520 && !nearEnd)
+    const el = document.getElementById('final-cta')
+    const io = el ? new IntersectionObserver(([e]) => { nearEnd = e.isIntersecting; update() }, { threshold: 0.15 }) : null
+    if (el && io) io.observe(el)
+    window.addEventListener('scroll', update, { passive: true })
+    update()
+    return () => { window.removeEventListener('scroll', update); io?.disconnect() }
+  }, [])
 
   const schools = audience === 'schools'
-  const primaryCta = schools ? 'Book a demo' : 'Start free trial'
-  const primaryHref = schools ? 'mailto:hello@plulai.com' : '/auth/signup'
+  // One tap opens WhatsApp with the message already typed: no forms, no sign-up first.
+  const primaryCta = schools ? 'Book a demo' : 'Get started on WhatsApp'
+  const navCta = schools ? 'Book a demo' : 'Get started'
+  const primaryHref = waLink(schools ? "Hi Plulai, I'd like to book a demo for our school." : "Hi Plulai, I'd like to know more about the family plans.")
+  const pAttr = { target: '_blank', rel: 'noopener noreferrer' } as const
   const secondary = schools
-    ? { label: 'Talk to our team', href: 'mailto:hello@plulai.com' }
-    : { label: 'See family plan', href: '#plans' }
+    ? { label: 'Email our team', href: 'mailto:hello@plulai.com' }
+    : { label: 'See plans & prices', href: '#plans' }
 
   // White/cream alternate in render order, skipping conditional sections.
   let n = 0
@@ -212,12 +244,13 @@ export default function LandingPage() {
           __html: JSON.stringify({
             '@context': 'https://schema.org',
             '@type': 'EducationalOrganization',
+            '@id': 'https://plulai.com/#organization',
             name: 'Plulai',
             url: 'https://plulai.com',
             logo: 'https://plulai.com/logo.png',
             description: 'A coding, AI, and life-skills curriculum for kids and schools, taught natively in Arabic, French, and English.',
             legalName: 'Plulai Consulting FZCO',
-            founder: { '@type': 'Person', name: 'Mohamed Zouari', jobTitle: 'Founder & CEO', sameAs: ['https://linkedin.com/in/mohamed-zouari-ab7196207', 'https://mohamedzouari.netlify.app'] },
+            founder: { '@id': 'https://plulai.com/about#person' },
             address: { '@type': 'PostalAddress', addressLocality: 'Dubai', addressCountry: 'AE' },
             areaServed: 'MENA',
             availableLanguage: ['ar', 'fr', 'en'],
@@ -243,7 +276,7 @@ export default function LandingPage() {
           <div className="pl-navright">
             <a href="/ar" className="pl-lang" lang="ar" hrefLang="ar">العربية</a>
             <a href="/auth/login" className="pl-login">Log in</a>
-            <a href={primaryHref} className="pl-btn pl-btn-primary pl-btn-sm">{primaryCta}</a>
+            <a href={primaryHref} {...pAttr} className="pl-btn pl-btn-wa pl-btn-sm">{navCta}</a>
           </div>
 
           <button
@@ -262,7 +295,7 @@ export default function LandingPage() {
             <a href="#plans" onClick={() => setNavOpen(false)}>Pricing</a>
             <a href="/auth/login">Log in</a>
             <a href="/ar" lang="ar" hrefLang="ar">العربية</a>
-            <a href={primaryHref} className="pl-btn pl-btn-primary" onClick={() => setNavOpen(false)}>{primaryCta}</a>
+            <a href={primaryHref} {...pAttr} className="pl-btn pl-btn-wa" onClick={() => setNavOpen(false)}><WhatsApp /> {primaryCta}</a>
           </div>
         )}
       </header>
@@ -290,13 +323,19 @@ export default function LandingPage() {
                   : 'One live online session a week with a Plulai teacher, plus a platform they can jump into any time to play and practice. In real Arabic, French or English.'}
               </p>
               <div className="pl-row">
-                <a href={primaryHref} className="pl-btn pl-btn-primary pl-btn-lg">{primaryCta} <Arrow /></a>
+                <a href={primaryHref} {...pAttr} className="pl-btn pl-btn-wa pl-btn-lg"><WhatsApp /> {primaryCta}</a>
                 <a href={secondary.href} className="pl-btn pl-btn-glass pl-btn-lg">{secondary.label}</a>
               </div>
+              <p className="pl-micro">No forms. One tap opens a chat with us.</p>
+              {!schools && (
+                <p className="pl-priceline">
+                  Plans from <b>$325</b> / 3 months <span aria-hidden>·</span> <b>$1,140</b> / year <span className="pl-save">Save $160</span>
+                </p>
+              )}
               <ul className="pl-trust">
                 {(schools
                   ? ['30–45 min sessions', 'Teacher dashboard', 'Free classroom pilot']
-                  : ['1h30 live session weekly', 'Play on the platform anytime', '14-day free trial']
+                  : ['1h30 live session weekly', 'Play on the platform anytime', 'Arabic, French & English']
                 ).map((t) => (
                   <li key={t}><Check light /> {t}</li>
                 ))}
@@ -425,9 +464,11 @@ export default function LandingPage() {
                 ))}
               </div>
               <div className="pl-row">
-                <a href={schools ? '/schools' : '/auth/signup'} className="pl-btn pl-btn-dark">
-                  {schools ? 'Explore for schools' : 'Start free trial'} <Arrow />
-                </a>
+                {schools ? (
+                  <a href="/schools" className="pl-btn pl-btn-dark">Explore for schools <Arrow /></a>
+                ) : (
+                  <a href={primaryHref} {...pAttr} className="pl-btn pl-btn-wa"><WhatsApp /> Get started on WhatsApp</a>
+                )}
                 <a href={schools ? 'mailto:hello@plulai.com' : '#plans'} className="pl-btn pl-btn-ghost">
                   {schools ? 'Book a demo' : 'See family plan'}
                 </a>
@@ -526,7 +567,7 @@ export default function LandingPage() {
             </div>
           </div>
           <div className="pl-wrap pl-center" style={{ marginTop: 44 }}>
-            <a href={primaryHref} className="pl-btn pl-btn-dark pl-btn-lg">{primaryCta} <Arrow /></a>
+            <a href={primaryHref} {...pAttr} className="pl-btn pl-btn-dark pl-btn-lg">{primaryCta} <Arrow /></a>
           </div>
         </section>
 
@@ -611,23 +652,36 @@ export default function LandingPage() {
         ) : (
           <Section
             id="plans" tone={tone()}
-            title="One plan, everything included"
-            sub="Try it free for 14 days. Cancel anytime before the trial ends and you won't be charged."
+            title="Simple plans, everything included"
+            sub="Choose how long you'd like to start. Tapping a plan opens WhatsApp with your choice ready to send."
           >
-            <div className="pl-card pl-plan hi pl-single">
-              <span className="pl-flag">14-day free trial</span>
-              <p className="pl-price"><b>$20</b> USD / month</p>
-              <small>after your trial, billed monthly, cancel anytime</small>
-              <ul>
-                {['A live online session every week (1h30)', 'Open platform access to play and practice anytime', 'The full path: Spark, Build, Think & Launch', 'Unlimited AI tutor', 'Weekly parent summary', 'Arabic, French & English'].map((f) => (
-                  <li key={f}><Check light />{f}</li>
-                ))}
-              </ul>
-              <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="pl-btn pl-btn-wa pl-btn-block"><WhatsApp /> Start on WhatsApp</a>
+            <div className="pl-offer">
+              {PLANS.map((p) => (
+                <div key={p.key} className={`pl-card pl-plan pl-offercard ${p.best ? 'hi' : ''}`}>
+                  {p.best && <span className="pl-flag">Best value · save $160</span>}
+                  <h3>{p.name}</h3>
+                  <p className="pl-price"><b>${p.price}</b> <span>USD {p.per}</span></p>
+                  <small>{p.note}</small>
+                  <a href={waLink(p.msg)} {...pAttr} className={`pl-btn pl-btn-block ${p.best ? 'pl-btn-wa' : 'pl-btn-dark'}`}>
+                    <WhatsApp /> {p.cta}
+                  </a>
+                </div>
+              ))}
             </div>
-            <p className="pl-foot" style={{ maxWidth: 560, marginInline: 'auto' }}>
-              We collect only what&apos;s needed to run missions and track progress, never sold or used for advertising.{' '}
-              <a href="mailto:hello@plulai.com" className="pl-link">Questions about your child&apos;s data?</a>
+
+            <div className="pl-included">
+              <h3>Included in both plans</h3>
+              <ul>
+                {INCLUDED.map((f) => <li key={f}><Check />{f}</li>)}
+              </ul>
+            </div>
+
+            <p className="pl-foot" style={{ maxWidth: 600, marginInline: 'auto' }}>
+              Not sure yet?{' '}
+              <a href={waLink("Hi Plulai, I have a question before choosing a plan.")} {...pAttr} className="pl-link">Ask us on WhatsApp</a>
+              {' '}or{' '}
+              <a href="/auth/signup" className="pl-link">create a free account</a>.
+              {' '}We collect only what&apos;s needed to run missions and track progress, never sold or used for advertising.
             </p>
           </Section>
         )}
@@ -701,7 +755,7 @@ export default function LandingPage() {
         </Section>
 
         {/* ============ FINAL CTA (dark card) ============ */}
-        <section className={`pl-sec pl-${tone()}`} style={{ paddingTop: 24 }}>
+        <section id="final-cta" className={`pl-sec pl-${tone()}`} style={{ paddingTop: 24 }}>
           <div className="pl-wrap">
             <div className="pl-final">
               <div className="pl-glow pl-glow-sm" aria-hidden />
@@ -713,7 +767,7 @@ export default function LandingPage() {
                     : "Join the families across MENA building their kids' first pearl streak."}
                 </p>
                 <div className="pl-row" style={{ justifyContent: 'center' }}>
-                  <a href={primaryHref} className="pl-btn pl-btn-primary pl-btn-lg">{primaryCta} <Arrow /></a>
+                  <a href={primaryHref} {...pAttr} className="pl-btn pl-btn-wa pl-btn-lg"><WhatsApp /> {primaryCta}</a>
                   <a href={secondary.href} className="pl-btn pl-btn-glass pl-btn-lg">{secondary.label}</a>
                 </div>
               </div>
@@ -756,6 +810,17 @@ export default function LandingPage() {
           </div>
         </div>
       </footer>
+
+      {/* Floating action bar */}
+      <div className={`pl-sticky ${stickyOn ? 'show' : ''}`} role="region" aria-label="Get started">
+        <div className="txt">
+          <b>{schools ? 'See Plulai in your school' : 'Plans from $325 / 3 months'}</b>
+          <small>{schools ? 'Book a demo in one tap' : 'or $1,140 for the full year'}</small>
+        </div>
+        <a href={primaryHref} {...pAttr} className="pl-btn pl-btn-wa pl-btn-sm" tabIndex={stickyOn ? 0 : -1}>
+          <WhatsApp /> {schools ? 'Book a demo' : 'Chat now'}
+        </a>
+      </div>
     </div>
   )
 }
