@@ -669,7 +669,7 @@ html, body { max-width: 100%; }
 }
 /* ---- v13: breadcrumb ---- */
 .pl-crumbs ol { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; padding: 0; font-size: 14px; font-weight: 600; color: var(--pl-muted); }
-.pl-crumbs li + li::before { content: '\203A'; margin-inline-end: 8px; opacity: .6; }
+.pl-crumbs li + li::before { content: '\\203A'; margin-inline-end: 8px; opacity: .6; }
 .pl-crumbs a { color: var(--pl-teal-d); text-decoration: none; }
 .pl-crumbs a:hover { text-decoration: underline; }
 /* ---- v13: about-page quick facts ---- */
