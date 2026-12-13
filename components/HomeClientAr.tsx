@@ -102,6 +102,7 @@ const testimonials = [
 
 const faqs: { q: string; a: string; for: 'family' | 'schools' | 'common' }[] = [
   { q: 'هل يمكن لطفلي استخدام Plulai بمفرده في المنزل؟', a: 'نعم. إلى جانب الحصة المباشرة الأسبوعية (٩٠ دقيقة)، يستطيع طفلكم فتح المنصّة متى كان متفرّغًا ليلعب المهام ويتدرّب بمفرده.', for: 'family' },
+  { q: 'كم التكلفة؟', a: 'هناك خياران: ٣٢٥ دولارًا لمدة ٣ أشهر، أو ١٬١٤٠ دولارًا للسنة كاملة (نحو ٩٥ دولارًا شهريًا، أي توفير ١٦٠ دولارًا مقارنة بأربع دفعات كل ٣ أشهر). كلاهما يشمل كل شيء.', for: 'family' },
   { q: 'هل توجد باقة لأكثر من طفل؟', a: 'نعم. تغطي باقة العائلة حتى ٣ أطفال باشتراك واحد، مع تتبّع تقدّم منفصل لكل طفل ولوحة واحدة مشتركة لولي الأمر.', for: 'family' },
   { q: 'ما الأجهزة أو المتصفّحات التي نحتاجها؟', a: 'تعمل Plulai على أي متصفّح حديث (Chrome أو Safari أو Edge) على أجهزة Chromebook أو الحواسيب المحمولة أو الأجهزة اللوحية. لا حاجة لأي تثبيت.', for: 'common' },
   { q: 'كيف يتم التعامل مع بيانات الطالب؟', a: 'نجمع فقط ما يلزم لتشغيل المهام وتتبّع التقدّم. لا تُباع البيانات أبدًا ولا تُستخدم للإعلانات.', for: 'common' },
@@ -111,7 +112,22 @@ const faqs: { q: string; a: string; for: 'family' | 'schools' | 'common' }[] = [
   { q: 'هل يحتاج المعلّمون خلفية في البرمجة؟', a: 'لا. يحصل المعلّمون على جلسة تأهيل قصيرة، ويتولّى مدرّب الذكاء الاصطناعي معظم التوجيه الفردي.', for: 'schools' },
 ]
 
-const WHATSAPP_URL = `https://wa.me/97455548407?text=${encodeURIComponent('مرحبًا Plulai، أودّ الاشتراك في باقة العائلة (٢٠ دولارًا شهريًا).')}`
+const WA_NUMBER = '97455548407'
+const waLink = (msg: string) => `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(msg)}`
+
+// العرض: ٣٢٥ دولارًا لكل ٣ أشهر، أو ١٬١٤٠ دولارًا للسنة (٤ × ٣٢٥ = ١٬٣٠٠، فالسنوية توفّر ١٦٠ دولارًا).
+const PLANS = [
+  { key: 'quarter', name: '٣ أشهر', price: '325', per: '/ ٣ أشهر', note: 'نحو ١٠٨ دولارات شهريًا', msg: 'مرحبًا Plulai، أودّ الاشتراك في باقة ٣ أشهر (٣٢٥ دولارًا).', cta: 'اختر ٣ أشهر', best: false },
+  { key: 'year', name: 'سنة كاملة', price: '1,140', per: '/ سنويًا', note: 'نحو ٩٥ دولارًا فقط شهريًا', msg: 'مرحبًا Plulai، أودّ الاشتراك في الباقة السنوية (١٬١٤٠ دولارًا).', cta: 'اختر الباقة السنوية', best: true },
+]
+const INCLUDED = [
+  'حصة مباشرة أونلاين كل أسبوع (٩٠ دقيقة)',
+  'وصول مفتوح للمنصّة للعب والتدرّب في أي وقت',
+  'المسار الكامل: شرارة، بناء، تفكير، انطلاق',
+  'مدرّب ذكاء اصطناعي غير محدود',
+  'ملخّص أسبوعي لولي الأمر',
+  'عربي وفرنسي وإنجليزي',
+]
 
 /* --------------------------- SHARED PIECES --------------------------- */
 
@@ -180,19 +196,37 @@ export default function HomeClientAr() {
   const [openFaq, setOpenFaq] = useState<number | null>(0)
   const [stage, setStage] = useState(0)
   const [audience, setAudience] = useState<'family' | 'schools'>('family')
+  const [stickyOn, setStickyOn] = useState(false)
+  const [planKey, setPlanKey] = useState<'quarter' | 'year'>('year')
+
+  // شريط الإجراء العائم: يظهر بعد الهيرو ويختفي قرب الدعوة الختامية.
+  useEffect(() => {
+    let nearEnd = false
+    const update = () => setStickyOn(window.scrollY > 520 && !nearEnd)
+    const el = document.getElementById('final-cta')
+    const io = el ? new IntersectionObserver(([e]) => { nearEnd = e.isIntersecting; update() }, { threshold: 0.15 }) : null
+    if (el && io) io.observe(el)
+    window.addEventListener('scroll', update, { passive: true })
+    update()
+    return () => { window.removeEventListener('scroll', update); io?.disconnect() }
+  }, [])
 
   const schools = audience === 'schools'
-  const primaryCta = schools ? 'احجز عرضًا تجريبيًا' : 'ابدأ التجربة المجانية'
-  const primaryHref = schools ? 'mailto:hello@plulai.com' : '/ar/auth/signup'
+  // لمسة واحدة تفتح واتساب والرسالة مكتوبة مسبقًا: بلا نماذج ولا تسجيل أولًا.
+  const primaryCta = schools ? 'احجز عرضًا تجريبيًا' : 'ابدأ عبر واتساب'
+  const navCta = schools ? 'احجز عرضًا' : 'ابدأ الآن'
+  const primaryHref = waLink(schools ? 'مرحبًا Plulai، أودّ حجز عرض تجريبي لمدرستنا.' : 'مرحبًا Plulai، أودّ معرفة المزيد عن باقات العائلة.')
+  const pAttr = { target: '_blank', rel: 'noopener noreferrer' } as const
   const secondary = schools
-    ? { label: 'تحدّث مع فريقنا', href: 'mailto:hello@plulai.com' }
-    : { label: 'شاهد باقة العائلة', href: '#plans' }
+    ? { label: 'راسل فريقنا', href: 'mailto:hello@plulai.com' }
+    : { label: 'شاهد الأسعار', href: '#plans' }
 
   let n = 0
   const tone = () => (n++ % 2 ? 'white' : 'cream') as 'white' | 'cream'
 
   const pick = (a: 'family' | 'schools') => { setAudience(a); setOpenFaq(0) }
   const visibleFaqs = faqs.filter((f) => f.for === 'common' || f.for === audience)
+  const plan = PLANS.find((p) => p.key === planKey) ?? PLANS[1]
 
   return (
     <div className={`pl-root pl-rtl ${arStyles.arRoot}`} dir="rtl" lang="ar">
@@ -238,7 +272,7 @@ export default function HomeClientAr() {
           <div className="pl-navright">
             <a href="/" className="pl-lang" lang="en" hrefLang="en">English</a>
             <a href="/ar/auth/login" className="pl-login">تسجيل الدخول</a>
-            <a href={primaryHref} className="pl-btn pl-btn-primary pl-btn-sm">{primaryCta}</a>
+            <a href={primaryHref} {...pAttr} className="pl-btn pl-btn-wa pl-btn-sm">{navCta}</a>
           </div>
 
           <button type="button" className="pl-burger" aria-label={navOpen ? 'إغلاق القائمة' : 'فتح القائمة'} aria-expanded={navOpen} onClick={() => setNavOpen((v) => !v)}>
@@ -254,7 +288,7 @@ export default function HomeClientAr() {
             <a href="#plans" onClick={() => setNavOpen(false)}>الأسعار</a>
             <a href="/ar/auth/login">تسجيل الدخول</a>
             <a href="/" lang="en" hrefLang="en">English</a>
-            <a href={primaryHref} className="pl-btn pl-btn-primary" onClick={() => setNavOpen(false)}>{primaryCta}</a>
+            <a href={primaryHref} {...pAttr} className="pl-btn pl-btn-wa" onClick={() => setNavOpen(false)}><WhatsApp /> {primaryCta}</a>
           </div>
         )}
       </header>
@@ -282,13 +316,13 @@ export default function HomeClientAr() {
                   : 'حصة مباشرة أونلاين كل أسبوع مع معلّم من Plulai، ومنصّة يدخلها طفلكم متى شاء ليلعب ويتدرّب. بالعربية أو الفرنسية أو الإنجليزية الأصيلة.'}
               </p>
               <div className="pl-row">
-                <a href={primaryHref} className="pl-btn pl-btn-primary pl-btn-lg">{primaryCta} <Arrow /></a>
+                <a href={primaryHref} {...pAttr} className="pl-btn pl-btn-wa pl-btn-lg"><WhatsApp /> {primaryCta}</a>
                 <a href={secondary.href} className="pl-btn pl-btn-glass pl-btn-lg">{secondary.label}</a>
               </div>
               <ul className="pl-trust">
                 {(schools
                   ? ['جلسات من ٣٠ إلى ٤٥ دقيقة', 'لوحة تحكم للمعلّم', 'تجربة مجانية لفصل واحد']
-                  : ['حصة مباشرة (٩٠ دقيقة) أسبوعيًا', 'العب في المنصّة متى شئت', 'تجربة مجانية ١٤ يومًا']
+                  : ['حصة مباشرة (٩٠ دقيقة) أسبوعيًا', 'العب في المنصّة متى شئت', 'عربي وفرنسي وإنجليزي']
                 ).map((t) => <li key={t}><Check light /> {t}</li>)}
               </ul>
             </div>
@@ -414,9 +448,11 @@ export default function HomeClientAr() {
                 ))}
               </div>
               <div className="pl-row">
-                <a href={schools ? '/ar/schools' : '/ar/auth/signup'} className="pl-btn pl-btn-dark">
-                  {schools ? 'استكشف الخيارات للمدارس' : 'ابدأ التجربة المجانية'} <Arrow />
-                </a>
+                {schools ? (
+                  <a href="/ar/schools" className="pl-btn pl-btn-dark">استكشف الخيارات للمدارس <Arrow /></a>
+                ) : (
+                  <a href={primaryHref} {...pAttr} className="pl-btn pl-btn-wa"><WhatsApp /> ابدأ عبر واتساب</a>
+                )}
                 <a href={schools ? 'mailto:hello@plulai.com' : '#plans'} className="pl-btn pl-btn-ghost">
                   {schools ? 'احجز عرضًا تجريبيًا' : 'شاهد باقة العائلة'}
                 </a>
@@ -515,7 +551,7 @@ export default function HomeClientAr() {
             </div>
           </div>
           <div className="pl-wrap pl-center" style={{ marginTop: 44 }}>
-            <a href={primaryHref} className="pl-btn pl-btn-dark pl-btn-lg">{primaryCta} <Arrow /></a>
+            <a href={primaryHref} {...pAttr} className="pl-btn pl-btn-dark pl-btn-lg">{primaryCta} <Arrow /></a>
           </div>
         </section>
 
@@ -600,23 +636,45 @@ export default function HomeClientAr() {
         ) : (
           <Section
             id="plans" tone={tone()}
-            title="باقة واحدة، كل شيء متضمّن"
-            sub="جرّبها مجانًا لمدة ١٤ يومًا. ألغِ في أي وقت قبل انتهاء التجربة ولن يُخصم منك شيء."
+            title="باقات بسيطة، وكل شيء متضمّن"
+            sub="اختر المدة التي تناسبك للبدء. الضغط على الباقة يفتح واتساب والرسالة جاهزة للإرسال."
           >
-            <div className="pl-card pl-plan hi pl-single">
-              <span className="pl-flag">تجربة مجانية ١٤ يومًا</span>
-              <p className="pl-price"><b>$20</b> دولار / شهريًا</p>
-              <small>بعد انتهاء التجربة، فوترة شهرية، ألغِ في أي وقت</small>
-              <ul>
-                {['حصة مباشرة أونلاين كل أسبوع (٩٠ دقيقة)', 'وصول مفتوح للمنصّة للعب والتدرّب في أي وقت', 'المسار الكامل: شرارة، بناء، تفكير، انطلاق', 'مدرّب ذكاء اصطناعي غير محدود', 'ملخّص أسبوعي لولي الأمر', 'عربي وفرنسي وإنجليزي'].map((f) => (
-                  <li key={f}><Check light />{f}</li>
-                ))}
-              </ul>
-              <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="pl-btn pl-btn-wa pl-btn-block"><WhatsApp /> ابدأ عبر واتساب</a>
+            <div className="pl-pricebox">
+              <div className="pl-pb-main">
+                <div className="pl-seg" role="tablist" aria-label="مدة الاشتراك">
+                  {PLANS.map((p) => (
+                    <button key={p.key} type="button" role="tab" aria-selected={planKey === p.key} className={planKey === p.key ? 'on' : ''} onClick={() => setPlanKey(p.key as 'quarter' | 'year')}>
+                      {p.name}{p.best && <em>وفّر ١٦٠ دولارًا</em>}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="pl-pb-price" aria-live="polite">
+                  <span className="cur">$</span><span className="num">{plan.price}</span><span className="per">دولار {plan.per}</span>
+                </div>
+                <p className="pl-pb-month">{plan.note}</p>
+                {plan.best ? (
+                  <p className="pl-pb-compare"><s>$1,300</s> لو دفعت كل ٣ أشهر. <b>توفّر ١٦٠ دولارًا.</b></p>
+                ) : (
+                  <p className="pl-pb-compare">ادفع مرة واحدة للسنة كاملة و<button type="button" onClick={() => setPlanKey('year')}>وفّر ١٦٠ دولارًا</button></p>
+                )}
+
+                <a href={waLink(plan.msg)} {...pAttr} className="pl-btn pl-btn-wa pl-btn-lg pl-btn-block"><WhatsApp /> {plan.cta}</a>
+                <p className="pl-pb-hint">يفتح واتساب والرسالة جاهزة للإرسال.</p>
+              </div>
+
+              <div className="pl-pb-side">
+                <h3>كل شيء متضمّن</h3>
+                <ul>{INCLUDED.map((f) => <li key={f}><Check />{f}</li>)}</ul>
+              </div>
             </div>
-            <p className="pl-foot" style={{ maxWidth: 560, marginInline: 'auto' }}>
-              نجمع فقط ما يلزم لتشغيل المهام وتتبّع التقدّم، ولا تُباع البيانات ولا تُستخدم للإعلانات.{' '}
-              <a href="mailto:hello@plulai.com" className="pl-link">أسئلة عن بيانات طفلكم؟</a>
+
+            <p className="pl-foot" style={{ maxWidth: 600, marginInline: 'auto' }}>
+              لست متأكدًا بعد؟{' '}
+              <a href={waLink('مرحبًا Plulai، لدي سؤال قبل اختيار الباقة.')} {...pAttr} className="pl-link">اسألنا عبر واتساب</a>
+              {' '}أو{' '}
+              <a href="/ar/auth/signup" className="pl-link">أنشئ حسابًا مجانيًا</a>.
+              {' '}نجمع فقط ما يلزم لتشغيل المهام وتتبّع التقدّم، ولا تُباع البيانات ولا تُستخدم للإعلانات.
             </p>
           </Section>
         )}
@@ -690,7 +748,7 @@ export default function HomeClientAr() {
         </Section>
 
         {/* ============ FINAL CTA ============ */}
-        <section className={`pl-sec pl-${tone()}`} style={{ paddingTop: 24 }}>
+        <section id="final-cta" className={`pl-sec pl-${tone()}`} style={{ paddingTop: 24 }}>
           <div className="pl-wrap">
             <div className="pl-final">
               <div className="pl-glow pl-glow-sm" aria-hidden />
@@ -702,7 +760,7 @@ export default function HomeClientAr() {
                     : 'انضموا إلى العائلات في المنطقة التي تبني لأطفالها أول سلسلة لآلئ.'}
                 </p>
                 <div className="pl-row" style={{ justifyContent: 'center' }}>
-                  <a href={primaryHref} className="pl-btn pl-btn-primary pl-btn-lg">{primaryCta} <Arrow /></a>
+                  <a href={primaryHref} {...pAttr} className="pl-btn pl-btn-wa pl-btn-lg"><WhatsApp /> {primaryCta}</a>
                   <a href={secondary.href} className="pl-btn pl-btn-glass pl-btn-lg">{secondary.label}</a>
                 </div>
               </div>
@@ -745,6 +803,17 @@ export default function HomeClientAr() {
           </div>
         </div>
       </footer>
+
+      {/* شريط الإجراء العائم */}
+      <div className={`pl-sticky ${stickyOn ? 'show' : ''}`} role="region" aria-label="ابدأ الآن">
+        <div className="txt">
+          <b>{schools ? 'شاهدوا Plulai في مدرستكم' : 'باقات تبدأ من $325 / ٣ أشهر'}</b>
+          <small>{schools ? 'احجزوا عرضًا بلمسة واحدة' : 'أو $1,140 للسنة كاملة'}</small>
+        </div>
+        <a href={primaryHref} {...pAttr} className="pl-btn pl-btn-wa pl-btn-sm" tabIndex={stickyOn ? 0 : -1}>
+          <WhatsApp /> {schools ? 'احجز عرضًا' : 'ابدأ المحادثة'}
+        </a>
+      </div>
     </div>
   )
 }

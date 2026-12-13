@@ -201,6 +201,7 @@ export default function LandingPage() {
   const [stage, setStage] = useState(0)
   const [audience, setAudience] = useState<'family' | 'schools'>('family')
   const [stickyOn, setStickyOn] = useState(false)
+  const [planKey, setPlanKey] = useState<'quarter' | 'year'>('year')
 
   // Floating action bar: appears after the hero, hides near the final call to action.
   useEffect(() => {
@@ -230,6 +231,7 @@ export default function LandingPage() {
 
   const pick = (a: 'family' | 'schools') => { setAudience(a); setOpenFaq(0) }
   const visibleFaqs = faqs.filter((f) => f.for === 'common' || f.for === audience)
+  const plan = PLANS.find((p) => p.key === planKey) ?? PLANS[1]
 
   return (
     <div className="pl-root">
@@ -649,29 +651,33 @@ export default function LandingPage() {
             title="Simple plans, everything included"
             sub="Choose how long you'd like to start. Tapping a plan opens WhatsApp with your choice ready to send."
           >
-            <div className="pl-pks">
-              {PLANS.map((p) => (
-                <div key={p.key} className={`pl-pk ${p.best ? 'best' : ''}`}>
-                  {p.best && <span className="pl-pk-ribbon">Best value</span>}
-                  <Image src={`/icons/${p.best ? 'game-trophy' : 'game-rocket'}.png`} alt="" width={96} height={96} className="pl-pk-ico" />
-                  <h3 className="pl-pk-name">{p.name}</h3>
-                  <p className="pl-pk-price"><span className="cur">$</span><span className="num">{p.price}</span></p>
-                  <p className="pl-pk-per">USD {p.per}</p>
-                  <div className="pl-pk-note">
-                    <span className="m">{p.note}</span>
-                    {p.best && <span className="s">Save $160</span>}
-                  </div>
-                  <a href={waLink(p.msg)} {...pAttr} className={`pl-btn ${p.best ? 'pl-btn-wa' : 'pl-btn-dark'}`}>
-                    <WhatsApp /> {p.cta}
-                  </a>
+            <div className="pl-pricebox">
+              <div className="pl-pb-main">
+                <div className="pl-seg" role="tablist" aria-label="Billing period">
+                  {PLANS.map((p) => (
+                    <button key={p.key} type="button" role="tab" aria-selected={planKey === p.key} className={planKey === p.key ? 'on' : ''} onClick={() => setPlanKey(p.key as 'quarter' | 'year')}>
+                      {p.name}{p.best && <em>Save $160</em>}
+                    </button>
+                  ))}
                 </div>
-              ))}
-            </div>
 
-            <div className="pl-incl">
-              <p>Included in both plans</p>
-              <div className="chips">
-                {INCLUDED.map((f) => <span key={f} className="chip"><Check />{f}</span>)}
+                <div className="pl-pb-price" aria-live="polite">
+                  <span className="cur">$</span><span className="num">{plan.price}</span><span className="per">USD {plan.per}</span>
+                </div>
+                <p className="pl-pb-month">{plan.note}</p>
+                {plan.best ? (
+                  <p className="pl-pb-compare"><s>$1,300</s> if you pay every 3 months. <b>You save $160.</b></p>
+                ) : (
+                  <p className="pl-pb-compare">Pay once for the full year and <button type="button" onClick={() => setPlanKey('year')}>save $160</button></p>
+                )}
+
+                <a href={waLink(plan.msg)} {...pAttr} className="pl-btn pl-btn-wa pl-btn-lg pl-btn-block"><WhatsApp /> {plan.cta}</a>
+                <p className="pl-pb-hint">Opens WhatsApp with your choice ready to send.</p>
+              </div>
+
+              <div className="pl-pb-side">
+                <h3>Everything included</h3>
+                <ul>{INCLUDED.map((f) => <li key={f}><Check />{f}</li>)}</ul>
               </div>
             </div>
 
